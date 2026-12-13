@@ -182,6 +182,7 @@ def generate_images(project, scenes):
                     "format": "json",
                     "origin": "*",
                 },
+                headers={"User-Agent": "NOVA-Video-Studio/1.0 (GitHub Actions)"},
                 timeout=45,
             )
             search.raise_for_status()
