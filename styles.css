@@ -398,6 +398,15 @@ select {
 .preview-kicker { font-size:9px; letter-spacing:.18em; opacity:.75; }
 .preview-content strong { font-size:29px; line-height:1.25; }
 .preview-content small { opacity:.8; }
+.video-player {
+  position:absolute;
+  inset:0;
+  z-index:2;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  background:#111;
+}
 .generation-body { padding:38px 32px 28px; }
 .generation-status { display:flex; justify-content:space-between; align-items:flex-start; }
 .generation-status h2 { margin:0; font-size:24px; }

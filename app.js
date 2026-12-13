@@ -126,6 +126,12 @@ function openGeneration(project) {
   const downloadButton = document.getElementById("downloadVideoButton");
   downloadButton.classList.add("hidden");
   downloadButton.removeAttribute("href");
+  const videoPlayer = document.getElementById("videoPlayer");
+  videoPlayer.pause();
+  videoPlayer.removeAttribute("src");
+  videoPlayer.load();
+  videoPlayer.classList.add("hidden");
+  document.querySelector(".preview-content").classList.remove("hidden");
   const githubGenerationButton = document.getElementById("githubGenerationButton");
   githubGenerationButton.classList.add("hidden");
   const professionalIssueTitle = `إنشاء فيديو احترافي: ${project.title}`;
@@ -163,6 +169,10 @@ function openGeneration(project) {
     progressPercent.textContent = "100%";
     document.getElementById("generationTitle").textContent = "الفيديو جاهز للتنزيل";
     document.getElementById("generationEyebrow").textContent = "اكتمل الإنتاج";
+    const videoPlayer = document.getElementById("videoPlayer");
+    videoPlayer.src = result.url;
+    videoPlayer.classList.remove("hidden");
+    document.querySelector(".preview-content").classList.add("hidden");
     downloadButton.href = result.url;
     downloadButton.download = `nova-${Date.now()}.webm`;
     downloadButton.classList.remove("hidden");
