@@ -192,7 +192,11 @@ def generate_images(project, scenes):
                 url = candidate["imageinfo"][0].get("thumburl") or candidate["imageinfo"][0].get("url")
                 if not url:
                     continue
-                response = requests.get(url, timeout=45)
+                response = requests.get(
+                    url,
+                    headers={"User-Agent": "NOVA-Video-Studio/1.0 (GitHub Actions)"},
+                    timeout=45,
+                )
                 response.raise_for_status()
                 photo = Image.open(io.BytesIO(response.content)).convert("RGB")
                 photo = photo.resize(size)
