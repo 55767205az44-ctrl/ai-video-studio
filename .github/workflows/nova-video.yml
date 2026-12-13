@@ -61,11 +61,13 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             {
-              echo "ISSUE_TITLE=إنشاء فيديو احترافي: $DISPATCH_IDEA"
-              echo "ISSUE_BODY=الفكرة: $DISPATCH_IDEA"
-              echo "النمط: $DISPATCH_STYLE"
-              echo "المقاس: $DISPATCH_FORMAT"
-              echo "المدة: $DISPATCH_DURATION ثانية"
+              echo "ISSUE_TITLE<<NOVATITLE"
+              printf 'إنشاء فيديو احترافي: %s\n' "$DISPATCH_IDEA"
+              echo "NOVATITLE"
+              echo "ISSUE_BODY<<NOVABODY"
+              printf 'الفكرة: %s\nالنمط: %s\nالمقاس: %s\nالمدة: %s ثانية\n' \
+                "$DISPATCH_IDEA" "$DISPATCH_STYLE" "$DISPATCH_FORMAT" "$DISPATCH_DURATION"
+              echo "NOVABODY"
             } >> "$GITHUB_ENV"
           else
             {
