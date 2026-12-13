@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="name" content="NOVA AI Studio" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f8f6" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2319201d'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Arial' font-size='34' font-weight='700' fill='white'%3EN%3C/text%3E%3C/svg%3E" />
+    <title>NOVA — استوديو صناعة الفيديو بالذكاء الاصطناعي</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="القائمة الرئيسية">
+        <a class="brand" href="#" aria-label="NOVA">
+          <span class="brand-mark">N</span>
+          <span>NOVA</span>
+        </a>
+
+        <nav class="side-nav">
+          <button class="nav-item active" data-view="create" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>إنشاء فيديو</span>
+          </button>
+          <button class="nav-item" data-view="projects" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+            <span>مشاريعي</span>
+          </button>
+          <button class="nav-item" data-view="agents" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20c.7-4.2 3-6 7-6s6.3 1.8 7 6"/></svg>
+            <span>الوكلاء</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <button class="profile" type="button" aria-label="حساب المستخدم">
+            <span class="avatar">س</span>
+            <span class="profile-copy"><strong>سارة خالد</strong><small>الخطة المجانية</small></span>
+            <span class="chevron">‹</span>
+          </button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <button class="icon-button menu-button" type="button" aria-label="القائمة">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <div class="topbar-title" id="pageTitle">إنشاء فيديو جديد</div>
+          <button class="icon-button" id="historyButton" type="button" aria-label="السجل">
+            <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
+          </button>
+        </header>
+
+        <section class="view active" id="createView">
+          <div class="create-layout">
+            <div class="hero-copy">
+              <span class="eyebrow">استوديو الوكلاء الذكي</span>
+              <h1>حوّل فكرتك إلى <em>فيديو</em> متكامل</h1>
+              <p>اكتب فكرتك، وسيتعاون فريقنا من الوكلاء لإنشاء السيناريو واللقطات والصوت والمونتاج.</p>
+            </div>
+
+            <form class="creator-card" id="creatorForm">
+              <div class="prompt-head">
+                <label for="ideaInput">ما الفكرة التي تريد تجسيدها؟</label>
+                <span class="spark">✦</span>
+              </div>
+              <textarea id="ideaInput" rows="4" placeholder="مثال: إعلان قصير لمقهى جديد في الرياض..." required></textarea>
+
+              <div class="quick-prompts" aria-label="أفكار مقترحة">
+                <button type="button" data-prompt="إعلان ملهم لعلامة عناية بالبشرة باستخدام مكونات طبيعية">عناية بالبشرة</button>
+                <button type="button" data-prompt="فيديو تعليمي قصير يشرح كيف تساعد الذكاء الاصطناعي الطلاب على التعلم">شرح تعليمي</button>
+                <button type="button" data-prompt="مقطع سينمائي لحملة سفر تشجع على اكتشاف الطبيعة السعودية">حملة سفر</button>
+              </div>
+
+              <div class="controls">
+                <div class="control-group">
+                  <label>النمط</label>
+                  <div class="option-row" id="styleOptions">
+                    <button class="option active" type="button" data-style="سينمائي"><span class="option-icon">◉</span>سينمائي</button>
+                    <button class="option" type="button" data-style="ملهم"><span class="option-icon">✦</span>ملهم</button>
+                    <button class="option" type="button" data-style="واقعي"><span class="option-icon">▣</span>واقعي</button>
+                  </div>
+                </div>
+                <div class="control-grid">
+                  <div class="control-group">
+                    <label for="formatSelect">المقاس</label>
+                    <select id="formatSelect">
+                      <option value="9:16">رأسي — 9:16</option>
+                      <option value="16:9">عرضي — 16:9</option>
+                      <option value="1:1">مربع — 1:1</option>
+                    </select>
+                  </div>
+                  <div class="control-group">
+                    <label for="durationSelect">المدة</label>
+                    <select id="durationSelect">
+                      <option value="15">15 ثانية</option>
+                      <option value="30" selected>30 ثانية</option>
+                      <option value="60">60 ثانية</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <button class="generate-button" id="generateButton" type="submit">
+                <span>ابدأ الإنشاء</span>
+                <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <section class="view" id="projectsView">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">مكتبتك</span>
+              <h2>مشاريعي</h2>
+            </div>
+            <button class="small-primary" type="button" data-go-create>مشروع جديد</button>
+          </div>
+          <div class="project-grid" id="projectGrid"></div>
+        </section>
+
+        <section class="view" id="agentsView">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">فريق الإنتاج</span>
+              <h2>الوكلاء المتخصصون</h2>
+            </div>
+          </div>
+          <div class="agents-grid" id="agentsGrid"></div>
+        </section>
+      </main>
+
+      <nav class="bottom-nav" aria-label="التنقل">
+        <button class="bottom-item active" data-view="create" type="button">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>إنشاء</span>
+        </button>
+        <button class="bottom-item" data-view="projects" type="button">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>مشاريعي</span>
+        </button>
+        <button class="bottom-item" data-view="agents" type="button">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M5 20c.7-4.2 3-6 7-6s6.3 1.8 7 6"/></svg><span>الوكلاء</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="modal-backdrop" id="generationModal" aria-hidden="true">
+      <section class="generation-panel" role="dialog" aria-modal="true" aria-labelledby="generationTitle">
+        <button class="modal-close" id="closeModal" type="button" aria-label="إغلاق">×</button>
+        <div class="generation-preview" id="generationPreview">
+          <div class="preview-glow"></div>
+          <div class="preview-content">
+            <span class="preview-kicker">NOVA PRODUCTION</span>
+            <strong id="previewTitle">فكرة جديدة</strong>
+            <small id="previewMeta">فيديو سينمائي • 30 ثانية</small>
+          </div>
+        </div>
+        <div class="generation-body">
+          <div class="generation-status">
+            <div>
+              <span class="eyebrow" id="generationEyebrow">قيد التنفيذ</span>
+              <h2 id="generationTitle">جارٍ إنشاء الفيديو</h2>
+            </div>
+            <span class="progress-percent" id="progressPercent">0%</span>
+          </div>
+          <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+          <div class="agent-steps" id="agentSteps"></div>
+          <button class="generate-button hidden" id="viewProjectButton" type="button">
+            <span>عرض المشروع</span>
+            <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>
