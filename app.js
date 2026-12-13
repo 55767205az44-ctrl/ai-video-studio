@@ -126,6 +126,21 @@ function openGeneration(project) {
   const downloadButton = document.getElementById("downloadVideoButton");
   downloadButton.classList.add("hidden");
   downloadButton.removeAttribute("href");
+  const githubGenerationButton = document.getElementById("githubGenerationButton");
+  githubGenerationButton.classList.add("hidden");
+  const professionalIssueTitle = `إنشاء فيديو احترافي: ${project.title}`;
+  const professionalIssueBody = [
+    "يرجى إنشاء الفيديو بالوكلاء المتاحة في GitHub Actions.",
+    "",
+    `الفكرة: ${project.idea}`,
+    `النمط: ${project.style}`,
+    `المقاس: ${project.format}`,
+    `المدة: ${project.duration} ثانية`,
+    "",
+    "الأداة المطلوبة: صور سينمائية، تعليق صوتي، ترجمة عربية، موسيقى، ومونتاج نهائي."
+  ].join("\n");
+  githubGenerationButton.href =
+    `https://github.com/55767205az44-ctrl/ai-video-studio/issues/new?title=${encodeURIComponent(professionalIssueTitle)}&body=${encodeURIComponent(professionalIssueBody)}&labels=nova-video`;
 
   agentSteps.innerHTML = agents.map((agent, index) => `
     <div class="agent-step" data-index="${index}">
@@ -151,6 +166,7 @@ function openGeneration(project) {
     downloadButton.href = result.url;
     downloadButton.download = `nova-${Date.now()}.webm`;
     downloadButton.classList.remove("hidden");
+    githubGenerationButton.classList.remove("hidden");
     document.getElementById("viewProjectButton").classList.remove("hidden");
     project.videoUrl = result.url;
     saveProject(project);
