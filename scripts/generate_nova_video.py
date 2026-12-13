@@ -223,7 +223,7 @@ def generate_images(project, scenes):
         if photo is None:
             if previous_photo is not None:
                 photo = previous_photo.copy()
-                overlay = Image.new("RGBA", size, (index * 12 + 18, 36, 28, 150))
+                overlay = Image.new("RGBA", size, (18, 36, 28, 48))
                 photo = photo.convert("RGBA")
                 photo = Image.alpha_composite(photo, overlay)
                 photo = photo.convert("RGB")
@@ -250,6 +250,7 @@ def generate_images(project, scenes):
                 x = int(size[0] * (0.08 + line * 0.11))
                 draw.line((x, line_y, x + int(size[0]*0.08), line_y-int(size[1]*0.12)), fill="#e7edc9", width=5)
 
+        previous_photo = photo.convert("RGB").copy()
         overlay = Image.new("RGBA", size, (20, 28, 23, 110))
         photo = photo.convert("RGBA")
         photo = Image.alpha_composite(photo, overlay)
@@ -284,7 +285,6 @@ def generate_images(project, scenes):
 
         path = OUTPUT / f"scene-{index + 1:02d}.jpg"
         photo.convert("RGB").save(path, quality=92)
-        previous_photo = photo.convert("RGB").copy()
         image_paths.append(path)
 
     return image_paths
