@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.parse
 from pathlib import Path
 
@@ -161,6 +162,7 @@ def generate_images(project, scenes):
 
     palette = ["#b9cbb0", "#7e9a76", "#3e4d43", "#d7caa8", "#9c8d72"]
     image_paths = []
+    previous_photo = None
 
     for index, scene in enumerate(scenes):
         prompt = scene.get("image_prompt") or f"{project['style']} cinematic scene"
@@ -204,6 +206,8 @@ def generate_images(project, scenes):
         except Exception as error:
             print(f"Wikimedia Commons fallback failed for scene {index + 1}: {error}", file=sys.stderr)
 
+        time.sleep(1)
+
         if photo is None:
             try:
                 url = "https://image.pollinations.ai/prompt/" + urllib.parse.quote(
@@ -215,6 +219,14 @@ def generate_images(project, scenes):
                 photo = photo.resize(size)
             except Exception as error:
                 print(f"Free image provider failed for scene {index + 1}: {error}", file=sys.stderr)
+
+        if photo is None:
+            if previous_photo is not None:
+                photo = previous_photo.copy()
+                overlay = Image.new("RGBA", size, (index * 12 + 18, 36, 28, 150))
+                photo = photo.convert("RGBA")
+                photo = Image.alpha_composite(photo, overlay)
+                photo = photo.convert("RGB")
 
         if photo is None:
             photo = Image.new("RGB", size, palette[index % len(palette)])
@@ -247,7 +259,7 @@ def generate_images(project, scenes):
         draw.rectangle((0, bottom, size[0], size[1]), fill=(18, 25, 21, 220))
         draw.text((size[0] * 0.08, bottom + 45), bidi("NOVA • " + str(index + 1)), font=small, fill=(214, 235, 175, 255))
 
-        text = bidi(scene.get("text", ""))
+        text = str(scene.get("text", ""))
         max_width = int(size[0] * 0.84)
         words = text.split()
         lines = []
@@ -264,13 +276,15 @@ def generate_images(project, scenes):
 
         y = bottom + 110
         for line in lines[:3]:
-            bbox = draw.textbbox((0, 0), line, font=regular)
+            rendered_line = bidi(line)
+            bbox = draw.textbbox((0, 0), rendered_line, font=regular)
             x = (size[0] - (bbox[2] - bbox[0])) // 2
-            draw.text((x, y), line, font=regular, fill=(255, 255, 255, 255))
+            draw.text((x, y), rendered_line, font=regular, fill=(255, 255, 255, 255))
             y += 68
 
         path = OUTPUT / f"scene-{index + 1:02d}.jpg"
         photo.convert("RGB").save(path, quality=92)
+        previous_photo = photo.convert("RGB").copy()
         image_paths.append(path)
 
     return image_paths
