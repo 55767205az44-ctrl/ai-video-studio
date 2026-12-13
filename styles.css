@@ -284,6 +284,7 @@ select {
 .generate-button:hover { background:#2c3732; transform:translateY(-1px); }
 .generate-button svg { width:17px; }
 .generate-button.hidden { display:none; }
+.generate-button a, a.generate-button { text-decoration:none; }
 
 .bottom-nav { display:none; }
 .section-heading {

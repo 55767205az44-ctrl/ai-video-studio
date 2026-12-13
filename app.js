@@ -123,6 +123,9 @@ function openGeneration(project) {
   document.getElementById("progressPercent").textContent = "0%";
   progressBar.style.width = "0%";
   document.getElementById("viewProjectButton").classList.add("hidden");
+  const downloadButton = document.getElementById("downloadVideoButton");
+  downloadButton.classList.add("hidden");
+  downloadButton.removeAttribute("href");
 
   agentSteps.innerHTML = agents.map((agent, index) => `
     <div class="agent-step" data-index="${index}">
@@ -135,45 +138,181 @@ function openGeneration(project) {
   generationModal.classList.add("open");
   generationModal.setAttribute("aria-hidden", "false");
 
-  let progress = 0;
-  let activeIndex = 0;
-  const timer = setInterval(() => {
-    progress = Math.min(progress + 5, 100);
-    progressBar.style.width = `${progress}%`;
-    progressPercent.textContent = `${progress}%`;
+  generateLocalVideo(project).then(result => {
+    agentSteps.querySelectorAll(".agent-step").forEach(step => {
+      step.classList.remove("running");
+      step.classList.add("done");
+      step.querySelector(".agent-step-status").textContent = "تم";
+    });
+    progressBar.style.width = "100%";
+    progressPercent.textContent = "100%";
+    document.getElementById("generationTitle").textContent = "الفيديو جاهز للتنزيل";
+    document.getElementById("generationEyebrow").textContent = "اكتمل الإنتاج";
+    downloadButton.href = result.url;
+    downloadButton.download = `nova-${Date.now()}.webm`;
+    downloadButton.classList.remove("hidden");
+    document.getElementById("viewProjectButton").classList.remove("hidden");
+    project.videoUrl = result.url;
+    saveProject(project);
+  }).catch(error => {
+    console.error(error);
+    document.getElementById("generationTitle").textContent = "تعذر إنشاء الفيديو";
+    document.getElementById("generationEyebrow").textContent = "خطأ في المتصفح";
+    showToast("المتصفح لا يدعم التسجيل المباشر للفيديو");
+  });
+}
 
-    const nextIndex = Math.min(Math.floor(progress / (100 / agents.length)), agents.length - 1);
-    if (nextIndex !== activeIndex) {
-      const previous = agentSteps.querySelector(`[data-index="${activeIndex}"]`);
-      if (previous) {
-        previous.classList.remove("running");
-        previous.classList.add("done");
-        previous.querySelector(".agent-step-status").textContent = "تم";
+function wrapText(context, text, x, y, maxWidth, lineHeight, maxLines = 3) {
+  const words = text.split(/\s+/);
+  let line = "";
+  const lines = [];
+
+  for (const word of words) {
+    const testLine = line ? `${line} ${word}` : word;
+    if (context.measureText(testLine).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = testLine;
+    }
+  }
+  if (line) lines.push(line);
+
+  lines.slice(0, maxLines).forEach((item, index) => {
+    context.fillText(item, x, y + index * lineHeight);
+  });
+}
+
+async function generateLocalVideo(project) {
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+    throw new Error("MediaRecorder or canvas captureStream is unavailable");
+  }
+
+  const isLandscape = project.format === "16:9";
+  const width = isLandscape ? 1280 : 720;
+  const height = isLandscape ? 720 : 1280;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  const durationSeconds = Math.min(Math.max(Number(project.duration) || 30, 15), 60);
+  const scenes = ["البداية", "الفكرة", "الصورة", "الحركة", "الصوت", "الخاتمة"];
+  const palette = project.style === "ملهم"
+    ? ["#dcecae", "#9ebf83", "#6c8061", "#efe8d5"]
+    : project.style === "واقعي"
+      ? ["#b9cbb9", "#879d91", "#4f6258", "#d8cdbc"]
+      : ["#c8d2a5", "#7c916a", "#2f3b33", "#e8e1c9"];
+
+  const stream = canvas.captureStream(24);
+  let audioContext;
+  let audioTrack;
+  try {
+    audioContext = new AudioContext();
+    const destination = audioContext.createMediaStreamDestination();
+    const gain = audioContext.createGain();
+    gain.gain.value = 0.035;
+    gain.connect(destination);
+
+    [110, 164.81].forEach((frequency, index) => {
+      const oscillator = audioContext.createOscillator();
+      const oscillatorGain = audioContext.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = frequency;
+      oscillatorGain.gain.value = index === 0 ? 0.7 : 0.45;
+      oscillator.connect(oscillatorGain);
+      oscillatorGain.connect(gain);
+      oscillator.start();
+    });
+
+    destination.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+    audioTrack = destination.stream.getAudioTracks()[0];
+  } catch (error) {
+    console.warn("Audio track unavailable", error);
+  }
+
+  const chunks = [];
+  const mimeTypes = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+  const mimeType = mimeTypes.find(type => MediaRecorder.isTypeSupported(type));
+  const recorder = new MediaRecorder(stream, mimeType ? { mimeType, videoBitsPerSecond: 3500000 } : undefined);
+  recorder.ondataavailable = event => {
+    if (event.data.size) chunks.push(event.data);
+  };
+
+  const completed = new Promise((resolve, reject) => {
+    recorder.onstop = resolve;
+    recorder.onerror = event => reject(event.error || new Error("Recording failed"));
+  });
+  recorder.start(1000);
+
+  const startedAt = performance.now();
+  const totalMs = durationSeconds * 1000;
+
+  await new Promise(resolve => {
+    function draw(now) {
+      const elapsed = now - startedAt;
+      const clamped = Math.min(elapsed, totalMs);
+      const overallProgress = clamped / totalMs;
+      const sceneIndex = Math.min(Math.floor(overallProgress * 6), 5);
+      const sceneProgress = (overallProgress * 6) - sceneIndex;
+
+      context.fillStyle = palette[sceneIndex % palette.length];
+      context.fillRect(0, 0, width, height);
+
+      context.globalAlpha = 0.16;
+      context.fillStyle = "#ffffff";
+      context.beginPath();
+      context.arc(width * (0.78 - sceneProgress * 0.12), height * 0.28, Math.min(width, height) * 0.24, 0, Math.PI * 2);
+      context.fill();
+      context.globalAlpha = 1;
+
+      context.fillStyle = "rgba(20, 28, 23, 0.92)";
+      context.fillRect(0, height * 0.64, width, height * 0.36);
+
+      context.textAlign = "center";
+      context.fillStyle = "#d9edaf";
+      context.font = `800 ${isLandscape ? 25 : 34}px Arial, sans-serif`;
+      context.fillText(`NOVA • ${scenes[sceneIndex]}`, width / 2, height * 0.72);
+
+      context.fillStyle = "#ffffff";
+      context.font = `800 ${isLandscape ? 48 : 62}px Arial, sans-serif`;
+      wrapText(context, project.title, width / 2, height * 0.79, width * 0.78, isLandscape ? 58 : 76, 3);
+
+      context.font = `700 ${isLandscape ? 20 : 28}px Arial, sans-serif`;
+      context.fillStyle = "rgba(255,255,255,0.82)";
+      context.fillText(`${project.style} • ${project.format} • ${project.duration} ثانية`, width / 2, height * 0.91);
+
+      const stageProgress = Math.round(overallProgress * 100);
+      progressBar.style.width = `${stageProgress}%`;
+      progressPercent.textContent = `${stageProgress}%`;
+
+      if (stageProgress > 0) {
+        const stepIndex = Math.min(Math.floor(overallProgress * agents.length), agents.length - 1);
+        agentSteps.querySelectorAll(".agent-step").forEach((step, index) => {
+          step.classList.toggle("done", index < stepIndex);
+          step.classList.toggle("running", index === stepIndex);
+          step.querySelector(".agent-step-status").textContent =
+            index < stepIndex ? "تم" : index === stepIndex ? "يعمل" : "قيد الانتظار";
+        });
       }
-      activeIndex = nextIndex;
-    }
 
-    const activeStep = agentSteps.querySelector(`[data-index="${activeIndex}"]`);
-    if (activeStep) {
-      activeStep.classList.add("running");
-      activeStep.querySelector(".agent-step-status").textContent = "يعمل";
-      const small = activeStep.querySelector("small");
-      small.textContent = ["يحلل الفكرة ويجهز السيناريو", "يصمم المشاهد والإيقاع", "ينشئ لقطات متناسقة", "ينتج التعليق والموسيقى", "يركب المشهد النهائي", "يفحص الجودة والمقاس"][activeIndex];
+      if (clamped < totalMs) {
+        requestAnimationFrame(draw);
+      } else {
+        resolve();
+      }
     }
+    requestAnimationFrame(draw);
+  });
 
-    if (progress >= 100) {
-      clearInterval(timer);
-      agentSteps.querySelectorAll(".agent-step").forEach(step => {
-        step.classList.remove("running");
-        step.classList.add("done");
-        step.querySelector(".agent-step-status").textContent = "تم";
-      });
-      document.getElementById("generationTitle").textContent = "الفيديو جاهز للمراجعة";
-      document.getElementById("generationEyebrow").textContent = "اكتمل الإنتاج";
-      document.getElementById("viewProjectButton").classList.remove("hidden");
-      saveProject(project);
-    }
-  }, 220);
+  recorder.stop();
+  await completed;
+  stream.getTracks().forEach(track => track.stop());
+  if (audioContext && typeof audioContext.close === "function") {
+    await audioContext.close();
+  }
+
+  const blob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
+  return { url: URL.createObjectURL(blob), blob };
 }
 
 document.getElementById("creatorForm").addEventListener("submit", event => {
