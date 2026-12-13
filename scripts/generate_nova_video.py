@@ -130,34 +130,40 @@ def generate_images(project, scenes):
     for index, scene in enumerate(scenes):
         prompt = scene.get("image_prompt") or f"{project['style']} cinematic scene"
         seed = 1000 + index
-        url = "https://image.pollinations.ai/prompt/" + urllib.parse.quote(
-            f"{prompt}, premium commercial photography, cinematic lighting, 35mm lens, no text",
-        ) + f"?width={size[0]}&height={size[1]}&seed={seed}&nologo=true&enhance=true"
+        provider_urls = [
+            "https://image.pollinations.ai/prompt/" + urllib.parse.quote(
+                f"{prompt}, premium commercial photography, cinematic lighting, 35mm lens, no text",
+            ) + f"?width={size[0]}&height={size[1]}&seed={seed}&nologo=true&enhance=true",
+            f"https://picsum.photos/seed/nova-{seed}/{size[0]}/{size[1]}",
+        ]
 
         photo = None
-        try:
-            response = requests.get(url, timeout=60)
-            response.raise_for_status()
-            photo = Image.open(io.BytesIO(response.content)).convert("RGB")
-            photo = photo.resize(size)
-        except Exception as error:
-            print(f"Free image provider failed for scene {index + 1}: {error}", file=sys.stderr)
+        for url in provider_urls:
+            try:
+                response = requests.get(url, timeout=60)
+                response.raise_for_status()
+                photo = Image.open(io.BytesIO(response.content)).convert("RGB")
+                photo = photo.resize(size)
+                break
+            except Exception as error:
+                print(f"Free image provider failed for scene {index + 1}: {error}", file=sys.stderr)
 
         if photo is None:
             photo = Image.new("RGB", size, palette[index % len(palette)])
             draw = ImageDraw.Draw(photo)
-            for radius in range(size[0] // 2, 10, -18):
-                alpha = 220 - (radius % 200)
-                draw.ellipse(
-                    (
-                        size[0] / 2 - radius,
-                        size[1] / 2 - radius,
-                        size[0] / 2 + radius,
-                        size[1] / 2 + radius,
-                    ),
-                    fill=palette[(index + 1) % len(palette)],
-                    outline=None,
-                )
+            draw.rectangle((0, 0, size[0], size[1]), fill=palette[index % len(palette)])
+            horizon = int(size[1] * 0.58)
+            draw.rectangle((0, horizon, size[0], size[1]), fill="#26352d")
+            sun_x = int(size[0] * (0.72 - index * 0.07))
+            sun_y = int(size[1] * (0.28 + index * 0.025))
+            sun_radius = int(min(size) * 0.09)
+            draw.ellipse((sun_x-sun_radius, sun_y-sun_radius, sun_x+sun_radius, sun_y+sun_radius), fill="#dce7a7")
+            table_x = int(size[0] * 0.18)
+            table_y = int(size[1] * 0.64)
+            table_width = int(size[0] * 0.64)
+            draw.rounded_rectangle((table_x, table_y, table_x+table_width, table_y+int(size[1]*0.08)), radius=25, fill="#4b392d")
+            draw.rectangle((table_x+int(table_width*0.18), table_y+int(size[1]*0.07), table_x+int(table_width*0.22), size[1]), fill="#342a24")
+            draw.rectangle((table_x+int(table_width*0.78), table_y+int(size[1]*0.07), table_x+int(table_width*0.82), size[1]), fill="#342a24")
 
         overlay = Image.new("RGBA", size, (20, 28, 23, 110))
         photo = photo.convert("RGBA")
@@ -204,12 +210,50 @@ def create_voice(project, result):
         text = "مرحبًا بكم في NOVA."
 
     try:
+        wav_path = OUTPUT / "voice.wav"
+        subprocess.run(
+            ["espeak-ng", "-v", "ar", "-s", "150", "-w", str(wav_path), text[:800]],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        subprocess.run(
+            ["ffmpeg", "-y", "-i", str(wav_path), "-ar", "48000", "-ac", "1", str(voice_path)],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        wav_path.unlink(missing_ok=True)
+        return voice_path
+    except Exception as error:
+        print(f"Local Arabic TTS failed: {error}", file=sys.stderr)
+
+    try:
         from gtts import gTTS
         speech = gTTS(text=text[:800], lang="ar")
         speech.save(str(voice_path))
         return voice_path
     except Exception as error:
         print(f"Free Arabic TTS failed: {error}", file=sys.stderr)
+
+    try:
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-f", "lavfi",
+                "-i", f"sine=frequency=220:duration={project['duration']}",
+                "-f", "lavfi",
+                "-i", f"sine=frequency=330:duration={project['duration']}",
+                "-filter_complex",
+                "[0:a][1:a]amix=inputs=2:duration=first:dropout_transition=2,volume=0.12[a]",
+                "-map", "[a]", "-c:a", "aac", str(voice_path),
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        return voice_path
+    except Exception as error:
+        print(f"Emergency audio fallback failed: {error}", file=sys.stderr)
         return None
 
 
@@ -240,7 +284,7 @@ def run_ffmpeg(project, image_paths, voice_path):
     audio_input_index = None
     if voice_path and voice_path.exists():
         audio_input_index = len(image_paths)
-        command += ["-i", str(voice_path)]
+        command += ["-stream_loop", "-1", "-i", str(voice_path)]
     command += [
         "-filter_complex",
         filter_complex,
@@ -259,7 +303,6 @@ def run_ffmpeg(project, image_paths, voice_path):
             "aac",
             "-b:a",
             "192k",
-            "-shortest",
         ]
     command += ["-c:v", "libx264", "-movflags", "+faststart", "-t", str(duration), str(video_path)]
     subprocess.run(command, check=True)
