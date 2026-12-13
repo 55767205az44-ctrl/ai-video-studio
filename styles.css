@@ -430,6 +430,68 @@ select {
   transition:.25s;
 }
 .toast.show { opacity:1; transform:translate(-50%,0); }
+.hidden { display:none !important; }
+.install-button {
+  width:100%;
+  height:38px;
+  margin-top:8px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:#fff;
+  color:var(--ink);
+  font-size:12px;
+  font-weight:800;
+}
+.support-fab {
+  position:fixed;
+  left:18px;
+  bottom:22px;
+  z-index:35;
+  width:48px;
+  height:48px;
+  border:0;
+  border-radius:50%;
+  background:var(--ink);
+  color:#fff;
+  box-shadow:0 12px 30px rgba(25,32,29,.22);
+  font-size:20px;
+  font-weight:800;
+}
+.support-panel {
+  position:fixed;
+  left:18px;
+  bottom:82px;
+  z-index:45;
+  width:min(360px,calc(100vw - 36px));
+  height:min(520px,calc(100vh - 120px));
+  display:flex;
+  flex-direction:column;
+  border:1px solid var(--line);
+  border-radius:20px;
+  background:#fff;
+  box-shadow:var(--shadow);
+  opacity:0;
+  visibility:hidden;
+  transform:translateY(12px);
+  transition:.25s;
+}
+.support-panel.open { opacity:1; visibility:visible; transform:translateY(0); }
+.support-panel header { height:68px; display:flex; justify-content:space-between; align-items:center; padding:14px 16px; border-bottom:1px solid var(--line); }
+.support-panel header .eyebrow { margin:0 0 3px; }
+.support-panel header strong { font-size:14px; }
+.support-panel header button { border:0; background:transparent; font-size:24px; color:var(--muted); }
+.support-status { margin:10px 12px 4px; border-radius:10px; background:var(--sage-soft); color:#66735c; padding:8px 10px; font-size:10px; line-height:1.7; }
+.chat-messages { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:8px; }
+.chat-message { max-width:82%; border-radius:13px; padding:10px 12px; font-size:12px; line-height:1.7; word-break:break-word; }
+.chat-message.user { align-self:flex-end; background:var(--ink); color:#fff; }
+.chat-message.system { align-self:flex-start; background:#f2f4f0; color:var(--muted); }
+.chat-form { display:grid; grid-template-columns:1fr 42px; gap:8px; padding:10px; border-top:1px solid var(--line); }
+.chat-form textarea { height:42px; min-height:42px; border-radius:11px; padding:10px; }
+.chat-form button { border:0; border-radius:11px; background:var(--ink); color:#fff; font-size:18px; }
+@media (max-width: 620px) {
+  .support-fab { bottom:82px; left:14px; }
+  .support-panel { left:8px; bottom:138px; width:calc(100vw - 16px); }
+}
 
 @media (max-width: 900px) {
   .sidebar { display:none; }

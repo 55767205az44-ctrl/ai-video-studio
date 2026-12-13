@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f7f8f6" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./manifest.webmanifest" />
     <title>NOVA — استوديو صناعة الفيديو بالذكاء الاصطناعي</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
@@ -38,6 +39,7 @@
             <span class="profile-copy"><strong>سارة خالد</strong><small>الخطة المجانية</small></span>
             <span class="chevron">‹</span>
           </button>
+          <button class="install-button hidden" id="installButton" type="button">تثبيت التطبيق</button>
         </div>
       </aside>
 
@@ -143,7 +145,24 @@
           <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M5 20c.7-4.2 3-6 7-6s6.3 1.8 7 6"/></svg><span>الوكلاء</span>
         </button>
       </nav>
+      <button class="support-fab" id="supportFab" type="button" aria-label="التواصل">؟</button>
     </div>
+
+    <aside class="support-panel" id="supportPanel" aria-hidden="true">
+      <header>
+        <div>
+          <span class="eyebrow">قناة التواصل</span>
+          <strong>محادثة المشروع</strong>
+        </div>
+        <button id="closeSupport" type="button" aria-label="إغلاق">×</button>
+      </header>
+      <div class="support-status">سيتم حفظ الرسائل على هاتفك وإرسالها إلى GitHub عند اختيار الإرسال.</div>
+      <div class="chat-messages" id="chatMessages"></div>
+      <form class="chat-form" id="chatForm">
+        <textarea id="chatInput" rows="2" placeholder="اكتب رسالتك..." required></textarea>
+        <button type="submit" aria-label="إرسال">↑</button>
+      </form>
+    </aside>
 
     <div class="modal-backdrop" id="generationModal" aria-hidden="true">
       <section class="generation-panel" role="dialog" aria-modal="true" aria-labelledby="generationTitle">

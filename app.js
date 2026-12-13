@@ -362,5 +362,116 @@ function showToast(message) {
   window.setTimeout(() => toast.classList.remove("show"), 2200);
 }
 
+let deferredInstallPrompt = null;
+const installButton = document.getElementById("installButton");
+
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installButton.classList.remove("hidden");
+});
+
+installButton.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) {
+    showToast("من متصفح الهاتف اختر قائمة Chrome ثم إضافة إلى الشاشة الرئيسية");
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  installButton.classList.add("hidden");
+});
+
+window.addEventListener("appinstalled", () => {
+  installButton.classList.add("hidden");
+  showToast("تم تثبيت NOVA على هاتفك");
+});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(console.error);
+  });
+}
+
+const supportPanel = document.getElementById("supportPanel");
+const chatMessages = document.getElementById("chatMessages");
+const chatInput = document.getElementById("chatInput");
+const supportFab = document.getElementById("supportFab");
+
+function getChatMessages() {
+  try {
+    return JSON.parse(localStorage.getItem("nova-chat") || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveChatMessages(messages) {
+  localStorage.setItem("nova-chat", JSON.stringify(messages.slice(-30)));
+}
+
+function renderChat() {
+  const messages = getChatMessages();
+  if (!messages.length) {
+    chatMessages.innerHTML = `<div class="chat-message system">مرحبًا! اكتب ملاحظتك أو طلَب التعديل وسنجهز رسالة GitHub.</div>`;
+    return;
+  }
+
+  chatMessages.innerHTML = messages.map(message => `
+    <div class="chat-message ${message.role === "user" ? "user" : "system"}">
+      ${escapeHTML(message.text)}
+    </div>
+  `).join("");
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function openSupport() {
+  supportPanel.classList.add("open");
+  supportPanel.setAttribute("aria-hidden", "false");
+  renderChat();
+  window.setTimeout(() => chatInput.focus(), 100);
+}
+
+function closeSupport() {
+  supportPanel.classList.remove("open");
+  supportPanel.setAttribute("aria-hidden", "true");
+}
+
+supportFab.addEventListener("click", openSupport);
+document.getElementById("closeSupport").addEventListener("click", closeSupport);
+
+document.getElementById("chatForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const text = chatInput.value.trim();
+  if (!text) return;
+
+  const messages = getChatMessages();
+  messages.push({ role: "user", text, createdAt: new Date().toISOString() });
+  saveChatMessages(messages);
+  chatInput.value = "";
+  renderChat();
+
+  const title = `رسالة من تطبيق NOVA: ${text.slice(0, 80)}`;
+  const body = [
+    "مرسل من تطبيق NOVA على الهاتف",
+    "",
+    text,
+    "",
+    "---",
+    `التاريخ: ${new Date().toLocaleString("ar-SA")}`
+  ].join("\n");
+  const issueUrl = `https://github.com/55767205az44-ctrl/ai-video-studio/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+
+  const systemMessage = {
+    role: "system",
+    text: "تم تجهيز الرسالة. اضغط إرسال GitHub لإكمالها.",
+    createdAt: new Date().toISOString()
+  };
+  messages.push(systemMessage);
+  saveChatMessages(messages);
+  renderChat();
+  window.open(issueUrl, "_blank", "noopener,noreferrer");
+});
+
 renderAgents();
 renderProjects();

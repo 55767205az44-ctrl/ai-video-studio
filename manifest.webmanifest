@@ -1,0 +1,21 @@
+{
+  "name": "NOVA AI Video Studio",
+  "short_name": "NOVA",
+  "description": "استوديو إنشاء فيديو بالذكاء الاصطناعي",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f7f3",
+  "theme_color": "#19201d",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
