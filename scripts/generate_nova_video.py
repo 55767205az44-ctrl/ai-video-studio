@@ -236,9 +236,31 @@ def run_ffmpeg(project, image_paths, voice_path):
     concat_inputs = "".join(f"[v{i}]" for i in range(len(image_paths)))
     filter_complex = ";".join(filter_parts) + f";{concat_inputs}concat=n={len(image_paths)}:v=1:a=0[v]"
 
-    command = ["ffmpeg", "-y", *inputs, "-filter_complex", filter_complex, "-map", "[v]", "-r", "24", "-pix_fmt", "yuv420p"]
+    command = ["ffmpeg", "-y", *inputs]
+    audio_input_index = None
     if voice_path and voice_path.exists():
-        command += ["-i", str(voice_path), "-map", f"{len(image_paths)}:a", "-c:a", "aac", "-b:a", "192k", "-shortest"]
+        audio_input_index = len(image_paths)
+        command += ["-i", str(voice_path)]
+    command += [
+        "-filter_complex",
+        filter_complex,
+        "-map",
+        "[v]",
+        "-r",
+        "24",
+        "-pix_fmt",
+        "yuv420p",
+    ]
+    if audio_input_index is not None:
+        command += [
+            "-map",
+            f"{audio_input_index}:a",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-shortest",
+        ]
     command += ["-c:v", "libx264", "-movflags", "+faststart", "-t", str(duration), str(video_path)]
     subprocess.run(command, check=True)
     return video_path
