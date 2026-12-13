@@ -149,6 +149,40 @@ def generate_images(project, scenes):
                 print(f"Free image provider failed for scene {index + 1}: {error}", file=sys.stderr)
 
         if photo is None:
+            try:
+                keywords = scene.get("image_prompt") or scene.get("text") or project["idea"]
+                search = requests.get(
+                    "https://commons.wikimedia.org/w/api.php",
+                    params={
+                        "action": "query",
+                        "generator": "search",
+                        "gsrsearch": f"{keywords} filetype:bitmap",
+                        "gsrnamespace": 6,
+                        "gsrlimit": 8,
+                        "prop": "imageinfo",
+                        "iiprop": "url",
+                        "iiurlwidth": size[0],
+                        "format": "json",
+                        "origin": "*",
+                    },
+                    timeout=45,
+                )
+                search.raise_for_status()
+                pages = search.json().get("query", {}).get("pages", {})
+                candidates = [page for page in pages.values() if page.get("imageinfo")]
+                for candidate in candidates:
+                    url = candidate["imageinfo"][0].get("thumburl") or candidate["imageinfo"][0].get("url")
+                    if not url:
+                        continue
+                    response = requests.get(url, timeout=45)
+                    response.raise_for_status()
+                    photo = Image.open(io.BytesIO(response.content)).convert("RGB")
+                    photo = photo.resize(size)
+                    break
+            except Exception as error:
+                print(f"Wikimedia Commons fallback failed for scene {index + 1}: {error}", file=sys.stderr)
+
+        if photo is None:
             photo = Image.new("RGB", size, palette[index % len(palette)])
             draw = ImageDraw.Draw(photo)
             draw.rectangle((0, 0, size[0], size[1]), fill=palette[index % len(palette)])
@@ -164,6 +198,11 @@ def generate_images(project, scenes):
             draw.rounded_rectangle((table_x, table_y, table_x+table_width, table_y+int(size[1]*0.08)), radius=25, fill="#4b392d")
             draw.rectangle((table_x+int(table_width*0.18), table_y+int(size[1]*0.07), table_x+int(table_width*0.22), size[1]), fill="#342a24")
             draw.rectangle((table_x+int(table_width*0.78), table_y+int(size[1]*0.07), table_x+int(table_width*0.82), size[1]), fill="#342a24")
+
+            line_y = int(size[1] * 0.52)
+            for line in range(8):
+                x = int(size[0] * (0.08 + line * 0.11))
+                draw.line((x, line_y, x + int(size[0]*0.08), line_y-int(size[1]*0.12)), fill="#e7edc9", width=5)
 
         overlay = Image.new("RGBA", size, (20, 28, 23, 110))
         photo = photo.convert("RGBA")
@@ -208,6 +247,20 @@ def create_voice(project, result):
     text = result.get("voice_over") or project["idea"]
     if not text:
         text = "مرحبًا بكم في NOVA."
+
+    try:
+        import asyncio
+        import edge_tts
+
+        async def synthesize():
+            communicate = edge_tts.Communicate(text[:800], "ar-SA-ZariyahNeural")
+            await communicate.save(str(voice_path))
+
+        asyncio.run(synthesize())
+        if voice_path.exists() and voice_path.stat().st_size > 1000:
+            return voice_path
+    except Exception as error:
+        print(f"Free neural Arabic TTS failed: {error}", file=sys.stderr)
 
     try:
         wav_path = OUTPUT / "voice.wav"
@@ -303,6 +356,8 @@ def run_ffmpeg(project, image_paths, voice_path):
             "aac",
             "-b:a",
             "192k",
+            "-af",
+            "loudnorm=I=-16:TP=-1.5:LRA=11",
         ]
     command += ["-c:v", "libx264", "-movflags", "+faststart", "-t", str(duration), str(video_path)]
     subprocess.run(command, check=True)
