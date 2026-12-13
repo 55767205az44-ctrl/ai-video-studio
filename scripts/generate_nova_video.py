@@ -11,7 +11,7 @@ from pathlib import Path
 import arabic_reshaper
 import requests
 from bidi.algorithm import get_display
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageStat
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -220,13 +220,18 @@ def generate_images(project, scenes):
             except Exception as error:
                 print(f"Free image provider failed for scene {index + 1}: {error}", file=sys.stderr)
 
+        if photo is not None:
+            try:
+                luminance = sum(ImageStat.Stat(photo.convert("L")).mean) / 1
+                if luminance < 34:
+                    print(f"Rejecting dark scene {index + 1}: luminance={luminance:.1f}", file=sys.stderr)
+                    photo = previous_photo.copy() if previous_photo is not None else None
+            except Exception:
+                pass
+
         if photo is None:
             if previous_photo is not None:
                 photo = previous_photo.copy()
-                overlay = Image.new("RGBA", size, (18, 36, 28, 48))
-                photo = photo.convert("RGBA")
-                photo = Image.alpha_composite(photo, overlay)
-                photo = photo.convert("RGB")
 
         if photo is None:
             photo = Image.new("RGB", size, palette[index % len(palette)])
