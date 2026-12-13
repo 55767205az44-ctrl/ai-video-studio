@@ -225,13 +225,9 @@ def generate_images(project, scenes):
                 luminance = sum(ImageStat.Stat(photo.convert("L")).mean) / 1
                 if luminance < 34:
                     print(f"Rejecting dark scene {index + 1}: luminance={luminance:.1f}", file=sys.stderr)
-                    photo = previous_photo.copy() if previous_photo is not None else None
+                    photo = None
             except Exception:
                 pass
-
-        if photo is None:
-            if previous_photo is not None:
-                photo = previous_photo.copy()
 
         if photo is None:
             photo = Image.new("RGB", size, palette[index % len(palette)])
