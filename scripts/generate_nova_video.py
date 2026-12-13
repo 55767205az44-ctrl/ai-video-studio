@@ -109,6 +109,41 @@ def bidi(text):
     return get_display(reshaped)
 
 
+def stock_search_terms(project, scene, index):
+    idea = f"{project['idea']} {scene.get('image_prompt', '')}".lower()
+    if any(word in idea for word in ["قهوة", "مقهى", "coffee", "cafe"]):
+        return [
+            "coffee shop interior",
+            "barista coffee",
+            "Arabic coffee",
+            "Saudi coffee",
+            "coffee cup table",
+        ][index % 5]
+    if any(word in idea for word in ["ذكاء", "ai", "computer", "تقنية", "الذكاء الاصطناعي"]):
+        return [
+            "computer office technology",
+            "artificial intelligence circuit",
+            "business technology meeting",
+            "robotics laboratory",
+            "computer data screen",
+        ][index % 5]
+    if any(word in idea for word in ["سفر", "travel", "طبيعة", "nature"]):
+        return [
+            "Saudi Arabia landscape",
+            "desert travel",
+            "mountain landscape",
+            "city travel",
+            "nature sunset",
+        ][index % 5]
+    return [
+        "business office",
+        "people conversation",
+        "modern architecture",
+        "creative team",
+        "city skyline",
+    ][index % 5]
+
+
 def generate_images(project, scenes):
     font_path = get_font()
     regular = ImageFont.truetype(font_path, 52) if font_path else ImageFont.load_default()
@@ -130,57 +165,51 @@ def generate_images(project, scenes):
     for index, scene in enumerate(scenes):
         prompt = scene.get("image_prompt") or f"{project['style']} cinematic scene"
         seed = 1000 + index
-        provider_urls = [
-            "https://image.pollinations.ai/prompt/" + urllib.parse.quote(
-                f"{prompt}, premium commercial photography, cinematic lighting, 35mm lens, no text",
-            ) + f"?width={size[0]}&height={size[1]}&seed={seed}&nologo=true&enhance=true",
-            f"https://picsum.photos/seed/nova-{seed}/{size[0]}/{size[1]}",
-        ]
-
         photo = None
-        for url in provider_urls:
-            try:
-                response = requests.get(url, timeout=60)
+        try:
+            keywords = stock_search_terms(project, scene, index)
+            search = requests.get(
+                "https://commons.wikimedia.org/w/api.php",
+                params={
+                    "action": "query",
+                    "generator": "search",
+                    "gsrsearch": f"{keywords} filetype:bitmap",
+                    "gsrnamespace": 6,
+                    "gsrlimit": 12,
+                    "prop": "imageinfo",
+                    "iiprop": "url",
+                    "iiurlwidth": size[0],
+                    "format": "json",
+                    "origin": "*",
+                },
+                timeout=45,
+            )
+            search.raise_for_status()
+            pages = search.json().get("query", {}).get("pages", {})
+            candidates = [page for page in pages.values() if page.get("imageinfo")]
+            for candidate in candidates:
+                url = candidate["imageinfo"][0].get("thumburl") or candidate["imageinfo"][0].get("url")
+                if not url:
+                    continue
+                response = requests.get(url, timeout=45)
                 response.raise_for_status()
                 photo = Image.open(io.BytesIO(response.content)).convert("RGB")
                 photo = photo.resize(size)
                 break
-            except Exception as error:
-                print(f"Free image provider failed for scene {index + 1}: {error}", file=sys.stderr)
+        except Exception as error:
+            print(f"Wikimedia Commons fallback failed for scene {index + 1}: {error}", file=sys.stderr)
 
         if photo is None:
             try:
-                keywords = scene.get("image_prompt") or scene.get("text") or project["idea"]
-                search = requests.get(
-                    "https://commons.wikimedia.org/w/api.php",
-                    params={
-                        "action": "query",
-                        "generator": "search",
-                        "gsrsearch": f"{keywords} filetype:bitmap",
-                        "gsrnamespace": 6,
-                        "gsrlimit": 8,
-                        "prop": "imageinfo",
-                        "iiprop": "url",
-                        "iiurlwidth": size[0],
-                        "format": "json",
-                        "origin": "*",
-                    },
-                    timeout=45,
-                )
-                search.raise_for_status()
-                pages = search.json().get("query", {}).get("pages", {})
-                candidates = [page for page in pages.values() if page.get("imageinfo")]
-                for candidate in candidates:
-                    url = candidate["imageinfo"][0].get("thumburl") or candidate["imageinfo"][0].get("url")
-                    if not url:
-                        continue
-                    response = requests.get(url, timeout=45)
-                    response.raise_for_status()
-                    photo = Image.open(io.BytesIO(response.content)).convert("RGB")
-                    photo = photo.resize(size)
-                    break
+                url = "https://image.pollinations.ai/prompt/" + urllib.parse.quote(
+                    f"{prompt}, premium commercial photography, cinematic lighting, 35mm lens, no text",
+                ) + f"?width={size[0]}&height={size[1]}&seed={seed}&nologo=true&enhance=true"
+                response = requests.get(url, timeout=60)
+                response.raise_for_status()
+                photo = Image.open(io.BytesIO(response.content)).convert("RGB")
+                photo = photo.resize(size)
             except Exception as error:
-                print(f"Wikimedia Commons fallback failed for scene {index + 1}: {error}", file=sys.stderr)
+                print(f"Free image provider failed for scene {index + 1}: {error}", file=sys.stderr)
 
         if photo is None:
             photo = Image.new("RGB", size, palette[index % len(palette)])
